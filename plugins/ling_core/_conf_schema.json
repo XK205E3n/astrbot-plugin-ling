@@ -1,0 +1,109 @@
+{
+  "shadow": {"description": "私聊影子模式", "hint": "开着时她照常想回复，但只写日志，不发出去。关着就正常回私聊。只管私聊，群聊看下面两项。", "type": "bool", "default": true},
+  "shadow_group_settings": {"description": "各群影子回复", "hint": "加在这里并开着的群，她照常生成回复，但只写日志不发出去，会花模型调用。和黑名单互不相干，同时在两边的群按黑名单算。", "type": "template_list", "default": [], "templates": {
+    "group": {"name": "影子群", "items": {
+      "group": {"description": "群号", "type": "string", "default": ""},
+      "enabled": {"description": "启用影子回复", "hint": "关掉就和没加一样。", "type": "bool", "default": true}
+    }}
+  }},
+  "shadow_groups": {"description": "黑名单群号", "hint": "这些群她完全不反应，不生成回复，不整理记忆，不花模型调用，只存来信的文字。", "type": "list", "default": []},
+  "stt_enabled": {"description": "启用语音转文字", "hint": "关闭后保留语音消息标记。", "type": "bool", "default": true},
+  "persona_id": {"description": "翎的人设 ID", "hint": "人设管理里的 ID，审过才建。", "type": "string", "default": "ling"},
+  "provider_id": {"description": "主模型提供商 ID", "hint": "每一轮聊天用的模型，留空用宿主当前默认。", "type": "string", "default": ""},
+  "owner_qq": {"description": "管理员 QQ", "hint": "管理员 QQ。管理员先在官方机器人私聊里发「/绑定 QQ号」登记身份，之后以 / 开头的私聊消息放行给宿主指令，群里的说话习惯提议也发给管理员确认。", "type": "list", "default": []},
+  "groups": {"description": "只接管这些群（群号）", "hint": "留空 = 全部已登记的群", "type": "list", "default": []},
+  "names": {"description": "消息里出现这些名字就马上叫醒", "type": "list", "default": ["翎"]},
+  "progress_threshold_seconds": {"description": "进度消息阈值（秒）", "hint": "预计从请求到结果超过这么久，才考虑先发一句进度。", "type": "float", "default": 15},
+  "send_interval_seconds": {"description": "消息发送间隔（秒）", "hint": "普通聊天消息，前一请求结束后计时，各群共用，默认 0.5。", "type": "float", "default": 0.5},
+  "talk_value": {"description": "群聊发言频率", "hint": "0.2 表示攒 5 条（或按安静时间折算）叫醒一次。", "type": "float", "default": 0.2},
+  "private_debounce": {"description": "私聊停顿几秒再回（攒连发）", "type": "float", "default": 3},
+  "official": {"description": "QQ 官方机器人平台", "hint": "收消息走宿主的 qq_official 适配器，发送走官方接口。官方只给身份 ID，这里的群号、QQ 号靠映射表换算：群由管理员在群里发「/绑定群 群号」登记，管理员自己在机器人私聊发「/绑定 QQ号」登记。没登记群号的群只记不回。", "type": "object", "items": {
+    "platform_id": {"description": "官方平台 ID", "hint": "宿主里 qq_official 适配器的实例 ID。", "type": "string", "default": "qqbot"},
+    "auto_match_legacy": {"description": "自动对齐旧通道身份", "hint": "开启时，群友或旧私聊好友在官方通道说话会按唯一名字自动接回旧记录和记忆。都对上后可关掉。", "type": "bool", "default": true}
+  }},
+  "vision_provider_ids": {"description": "识图模型提供商 ID", "hint": "聊天图片描述和表情包收集过滤用。按顺序试，主力在前，后备在后。留空不描述、不收集。", "type": "list", "default": []},
+  "sandbox": {"description": "隔离 Python 沙箱", "type": "object", "items": {
+    "enabled": {"description": "允许正式试聊中运行已安装的隔离沙箱", "type": "bool", "default": false},
+    "job_enabled": {"description": "开启长任务", "hint": "工具 ling_job，后台容器，最长 25 分钟。需要先装好任务执行器。", "type": "bool", "default": false},
+    "timeout_seconds": {"description": "单次代码执行上限秒数（硬上限60）", "type": "int", "default": 45},
+    "github_mirrors": {"description": "GitHub 下载镜像前缀", "hint": "依次尝试，失败不回退直连。", "type": "list", "default": ["https://ghfast.top/", "https://gh-proxy.com/"]},
+    "max_download_mb": {"description": "单个输入上限（MB）", "hint": "公开下载或图片，硬上限 16，总输入 32。", "type": "int", "default": 8},
+    "review_provider_ids": {"description": "存档审查模型 ID", "hint": "安全门审查图片、文本、代码都用它，依次尝试。留空用主模型。只填 DeepSeek。", "type": "list", "default": []}
+  }},
+  "stt_provider_ids": {"description": "语音转文字提供商 ID", "hint": "按顺序试，主力在前，后备在后。留空不转。", "type": "list", "default": []},
+  "search_provider_id": {"description": "上网搜提供商 ID", "hint": "DeepSeek 官方提供商，用它的 key 调 DeepSeek 搜索 API。", "type": "string", "default": ""},
+  "browser": {"description": "网页读取的浏览器后备", "type": "object", "items": {
+    "enabled": {"description": "静态抓取失败时启用服务器浏览器读取", "type": "bool", "default": false},
+    "cli_path": {"description": "agent-browser 可执行文件", "type": "string", "default": "/opt/ling-bot/browser/bin/agent-browser-linux-x64"},
+    "chrome_path": {"description": "正式 Google Chrome 可执行文件", "type": "string", "default": "/opt/google/chrome/chrome"}
+  }},
+  "host_tools": {"description": "额外的宿主内置工具名", "hint": "另外给翎用的。搜索已改用自带的 DeepSeek 搜索，一般留空。", "type": "list", "default": []},
+  "memory": {"description": "记忆", "type": "object", "items": {
+    "provider_id": {"description": "记忆整理模型提供商 ID", "hint": "整理记忆、重写人物印象用，便宜的就行。留空用宿主默认。", "type": "string", "default": ""},
+    "write_enabled": {"description": "启用自动记忆整理与写入", "hint": "关闭后仍可回忆已有笔记。", "type": "bool", "default": true},
+    "embedding_provider_id": {"description": "向量模型提供商 ID", "hint": "宿主后台“嵌入”类提供商。", "type": "string", "default": ""}
+  }},
+  "style": {"description": "说话习惯审批", "type": "object", "items": {
+    "owner_users": {"description": "能批准说话习惯的 QQ 号", "hint": "留空只保留待确认提议。", "type": "list", "default": []}
+  }},
+  "long_input": {"description": "长内容慢慢看", "type": "object", "items": {
+    "provider_id": {"description": "长内容用的提供商 ID", "hint": "同一个模型，等待时间放长。留空就不分开处理。", "type": "string", "default": ""},
+    "chars": {"description": "这一轮新内容超过多少字算长内容", "hint": "11-10 实测：4300 字的完整剧本最高思考要 84 到 169 秒，以往 1000 到 2000 字的最慢 83 秒。超过门槛只是放宽等待，一分钟内写完就不会多说话，所以门槛定低一点。", "type": "int", "default": 1500},
+    "ack_seconds": {"description": "过多少秒还没写完就先说一句在看", "type": "int", "default": 60},
+    "progress_seconds": {"description": "之后每隔多少秒报一次", "type": "int", "default": 300},
+    "progress_max": {"description": "最多报几次", "type": "int", "default": 3},
+    "max_retries": {"description": "长内容请求最多试几次", "type": "int", "default": 2}
+  }},
+  "image_memory": {"description": "认图与记图", "type": "object", "items": {
+    "provider_id": {"description": "图片向量提供商 ID", "hint": "嵌入类提供商，地址和密钥在宿主提供商后台配置。留空停用。", "type": "string", "default": ""},
+    "model": {"description": "图片向量模型", "type": "string", "default": "Qwen/Qwen3-VL-Embedding-8B"},
+    "blocked_users": {"description": "不接受这些 QQ 号的记图或忘图请求", "type": "list", "default": []}
+  }},
+  "sticker": {"description": "表情包", "type": "object", "items": {
+    "collect": {"description": "收集群友发来的表情包（先识图过滤）", "type": "bool", "default": true},
+    "max_count": {"description": "表情包总数上限", "hint": "满时替换最久没用过的非自有图。", "type": "int", "default": 120},
+    "blocked_hashes": {"description": "不收集、不发送的表情包 SHA-256", "type": "list", "default": []},
+    "cooldown_seconds": {"description": "同张表情包在同群冷却秒数", "type": "int", "default": 1800},
+    "min_gap_seconds": {"description": "同群连续发表情包最短间隔秒数", "type": "int", "default": 90},
+    "base_rate": {"description": "纯文字聊天时的基础表情包倾向（0~1）", "type": "float", "default": 0.24},
+    "meme_boost": {"description": "群友发表情时的动态增幅", "type": "float", "default": 0.5},
+    "max_rate": {"description": "动态表情包倾向的上限（0~1）", "type": "float", "default": 0.78},
+    "max_upload_mb": {"description": "表情包发送前压缩体积上限（MB）", "type": "float", "default": 2.0}
+  }},
+  "gallery": {"description": "相册", "type": "object", "items": {
+    "blocked_groups": {"description": "不发照片的 QQ 群号", "hint": "按群号写。没登记群号的官方群对不上", "type": "list", "default": []},
+    "blocked_users": {"description": "不给发照片的 QQ 号（群聊和私聊）", "hint": "按 QQ 号写。官方通道里只有登记过身份的人才认得出 QQ 号", "type": "list", "default": []},
+    "repeat_window_hours": {"description": "同一会话相册图片重复锁（小时）", "type": "float", "default": 24},
+    "recent_context_hours": {"description": "最近已发相册图片说明保留（小时）", "type": "float", "default": 3},
+    "context_enabled": {"description": "向回复提供最近已发相册图片的说明", "type": "bool", "default": true},
+    "timezone": {"description": "主动分享每日额度使用的 IANA 时区", "type": "string", "default": "Asia/Shanghai"},
+    "window_hours": {"description": "从第一张照片起算的窗口小时数", "type": "float", "default": 4},
+    "per_kind": {"description": "窗口内每种照片最多张数", "hint": "参考表按类别。", "type": "int", "default": 3},
+    "per_window": {"description": "窗口内合计最多张数", "type": "int", "default": 10},
+    "proactive_enabled": {"description": "允许主动分享照片", "type": "bool", "default": false},
+    "proactive_per_day": {"description": "每聊天每天主动分享上限", "hint": "单位是张，按北京时间算。", "type": "int", "default": 1},
+    "proactive_min_gap_hours": {"description": "同一聊天主动分享最短间隔小时数", "type": "float", "default": 6}
+  }},
+  "draw": {"description": "画图", "type": "object", "items": {
+    "base_url": {"description": "Images API 地址", "type": "string", "default": "https://xhyapi.com/v1"},
+    "api_key": {"description": "API Key，由用户填写", "type": "string", "default": "", "obvious_hint": true},
+    "model": {"description": "生图模型", "type": "string", "default": "gpt-image-2.6-flare"},
+    "timeout_seconds": {"description": "单次请求等待秒数", "type": "int", "default": 180},
+    "hd_enabled": {"description": "允许按需高清生图", "type": "bool", "default": true},
+    "cooldown_seconds": {"description": "两次生图最短间隔（秒）", "hint": "同一聊天内。0 不限，豁免用户不受此限制。", "type": "int", "default": 0},
+    "hd_quality": {"description": "高清画质", "type": "string", "default": "high", "options": ["medium", "high", "xhigh", "max"]},
+    "hd_timeout_seconds": {"description": "高清单次等待秒数", "type": "int", "default": 420},
+    "max_references": {"description": "一次参考图总数（含底图，最多16）", "type": "int", "default": 16},
+    "per_user_24h": {"description": "每人滚动24小时张数，0不限", "type": "int", "default": 10},
+    "per_chat_24h": {"description": "每个聊天滚动24小时张数，0不限", "type": "int", "default": 30},
+    "unlimited_users": {"description": "不受上述张数限制的QQ号", "type": "list", "default": []},
+    "same_prompt_attempts": {"description": "每轮内容拒绝后同要求最多画几次", "type": "int", "default": 10},
+    "rewrite_attempts": {"description": "出错时一轮最多画几次", "type": "int", "default": 3},
+    "delay_seconds": {"description": "每次重画前等待秒数", "type": "float", "default": 5}
+  }},
+  "video": {"description": "看 B 站视频", "type": "object", "items": {
+    "bilibili_cookie": {"description": "B 站小号 cookie", "hint": "由用户填写，至少含 SESSDATA。登录后才有字幕和高清画面。", "type": "string", "default": "", "obvious_hint": true},
+    "max_minutes": {"description": "视频最多看前多少分钟", "hint": "语音转写和截帧都按这个算。", "type": "int", "default": 30},
+    "provider_ids": {"description": "看视频用的模型 ID", "hint": "写观看笔记和细看画面用，按顺序试，只填 OpenCode Go 的模型。留空就用主模型。建议配一个不思考的，实测快 4 倍。", "type": "list", "default": []}
+  }}
+}

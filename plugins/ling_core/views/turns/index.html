@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话与决策</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1f2328; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #6d4bd6; --accent-soft: #efeafd;
+    --ok: #15803d; --warn: #b91c1c; --chip: #f1f5f9; --code: #f6f8fa;
+  }
+  html[data-theme="dark"] {
+    --bg: #17181b; --card: #1f2125; --text: #e6e6e6; --muted: #9aa0a6; --line: #2e3136;
+    --accent: #a78bfa; --accent-soft: #2a2440;
+    --ok: #4ade80; --warn: #f87171; --chip: #2a2d33; --code: #191b1f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 12px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  select, button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
+                   border-radius: 6px; padding: 5px 10px; }
+  button { cursor: pointer; }
+  .opt { color: var(--muted); font-size: 13px; display: flex; gap: 4px; align-items: center; }
+  main { max-width: 920px; margin: 0 auto; padding: 16px 20px 60px; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 0; }
+  .turn { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 14px 0; padding: 14px 16px; }
+  .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 13px; color: var(--muted); }
+  .head b { color: var(--text); font-size: 14px; }
+  .badge { font-size: 12px; padding: 0 7px; border-radius: 10px; background: var(--chip); }
+  .badge.shadow { background: var(--accent-soft); color: var(--accent); }
+  .badge.err { color: var(--warn); }
+  .sec { margin-top: 10px; }
+  .sec > .title { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .msg { padding: 1px 0; word-break: break-word; }
+  .msg .who { color: var(--muted); }
+  .msg .t { color: var(--muted); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .quote { color: var(--muted); font-size: 12px; }
+  .say { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; }
+  .say .line { padding: 1px 0; }
+  .silent { color: var(--muted); font-style: italic; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 6px 0 0;
+        white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 360px; overflow: auto; }
+  .tool { margin: 4px 0; }
+  .tool code { background: var(--chip); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  details.full > .body { border-left: 2px solid var(--line); padding-left: 10px; margin-top: 4px; }
+  .more { display: block; margin: 20px auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>翎 · 对话与决策</h1><span class="opt">时间：北京时间 UTC+08</span>
+  <select id="chat"></select>
+  <button id="refresh">刷新</button>
+  <label class="opt"><input type="checkbox" id="onlySpoke">只看开口的轮</label>
+  <label class="opt"><input type="checkbox" id="auto" checked>每 10 秒自动更新</label>
+  <span class="opt" id="status"></span>
+</header>
+<main id="list"><div class="empty">加载中…</div></main>
+<button class="more" id="more" hidden>加载更早的</button>
+
+<script src="/api/plugin/page/bridge-sdk.js"></script>
+<script>
+// 列表只取摘要（11-07 前每次切群要拉 1.2–1.6MB 完整记录，会卡）；完整记录点开某一轮再取。
+// 每个聊天的列表留在页面里，切回去先显示上次的，再补新的；自动更新只取最近两分钟以来的轮次。
+const api = window.AstrBotPluginView;
+const PAGE = 40, POLL_MS = 10000;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const clock = (t) => new Date(t * 1000).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit",
+                                                                  hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const hms = (t) => new Date(t * 1000).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+const chatLabel = (c) => (c.name || (c.chat.includes(":FriendMessage:") ? "私聊 " : "群 ") + c.chat.split(":").pop());
+const owns = (obj, key) => obj != null && Object.prototype.hasOwnProperty.call(obj, key);
+const rawText = (value) => typeof value === "string" ? value : JSON.stringify(value, null, 2);
+const block = (title, value, open) => `<details${open ? " open" : ""}><summary>${title}</summary><pre>${esc(value)}</pre></details>`;
+const DELIVERY = { interrupted: "发送中断", withdrawn: "来源被撤回，没发完", sending: "还在发送" };
+
+const views = {};          // 聊天 -> {turns: 按时间倒序的摘要, more: 还有更早的}
+const details = {};        // 轮次 id -> 完整记录的 HTML
+const opened = new Set();  // 展开着完整记录的轮次；自动更新重画时保持展开
+let current = "", ticks = 0, polling = false;
+
+async function loadChats() {
+  const { chats } = await api.apiGet("chats");
+  const keep = current || chats[0]?.chat || "";
+  const html = chats.map((c) => `<option value="${esc(c.chat)}">${esc(chatLabel(c))}（${c.turns} 轮）</option>`).join("");
+  if ($("chat").dataset.html !== html) { $("chat").innerHTML = html; $("chat").dataset.html = html; }
+  $("chat").value = keep;
+  if (!chats.length) $("list").innerHTML = '<div class="empty">还没有记录。新系统收到消息、跑完一轮后这里就会出现。</div>';
+  return keep;
+}
+
+function merge(chat, fresh) {
+  // 按轮次合并：最近两分钟的轮次会重取，后写进去的发送结果也能跟上。
+  const byId = new Map(views[chat].turns.map((t) => [t.id, t]));
+  let changed = false;
+  for (const t of fresh) {
+    const old = byId.get(t.id);
+    if (!old || JSON.stringify(old) !== JSON.stringify(t)) { byId.set(t.id, t); changed = true; }
+  }
+  if (changed) views[chat].turns = [...byId.values()].sort((a, b) => b.started - a.started);
+  return changed;
+}
+
+async function show(chat) {
+  current = chat;
+  if (!views[chat]) {
+    $("list").innerHTML = '<div class="empty">加载中…</div>';
+    $("more").hidden = true;
+    const { turns } = await api.apiGet("turns", { chat });
+    views[chat] = { turns, more: turns.length >= PAGE };
+  }
+  if (chat === current) { render(); await update(); }
+}
+
+async function update() {
+  const chat = current;
+  if (polling || !views[chat]) return;
+  polling = true;
+  try {
+    const newest = views[chat].turns[0]?.started || 0;
+    const { turns } = await api.apiGet("turns", { chat, after: Math.max(0, newest - 120) });
+    if (merge(chat, turns) && chat === current) render(true);
+    $("status").textContent = "更新于 " + hms(Date.now() / 1000);
+  } catch (e) {
+    $("status").textContent = "自动更新失败：" + (e.message || e);
+  } finally {
+    polling = false;
+  }
+}
+
+async function loadMore() {
+  const chat = current, view = views[chat];
+  const { turns } = await api.apiGet("turns", { chat, before: view.turns[view.turns.length - 1].started });
+  merge(chat, turns);
+  view.more = turns.length >= PAGE;
+  if (chat === current) render();
+}
+
+function renderTurn(t) {
+  const byId = Object.fromEntries((t.new || []).map((m) => [m.id, m]));
+  const said = (t.segments || []).map(([to, lines], index) => {
+    const target = byId[to];
+    const targetLabel = to ? `<div class="quote">回应目标：${target ? esc(target.name) + "：" + esc(String(target.text ?? "").slice(0, 40)) : "更早的消息 #" + esc(to)}</div>` : "";
+    const quoteKnown = owns(t.quote_preview, index) && typeof t.quote_preview[index] === "boolean";
+    const quote = quoteKnown ? `<div class="quote">QQ引用：预计${t.quote_preview[index] ? "显示" : "不显示"}（${t.shadow ? "影子" : "发送预览"}）</div>` : (to ? '<div class="quote">QQ引用：未记录</div>' : "");
+    const mention = owns(t.mentions, index) ? `<div class="quote">预计 @ 对象：${esc(t.mentions[index])}（${t.shadow ? "影子" : "发送预览"}）</div>` : "";
+    return targetLabel + quote + mention + lines.map((l) => `<div class="line">${esc(l)}</div>`).join("");
+  }).join("");
+  const filtered = Array.isArray(t.filtered_old_targets) ? t.filtered_old_targets : [];
+  const repeats = t.filtered_repeated_lines || [];
+  const emptyOutput = t.deferred === true ? "（收到新输入，本轮结果已延期）" : (filtered.length || repeats.length) ? "（本轮没有保留可发送内容，存在内部过滤；见完整记录）" : t.error ? "（模型出错，本轮没有可显示的回复）" : "（本轮没有可显示的回复）";
+  const news = (t.new || []).map((m) => `<div class="msg"><span class="t">${clock(m.time)}</span><span class="who">${esc(m.name)}：</span>${esc(m.text)}${m.forward ? ' <span class="quote">（含转发内容，完整记录里看）</span>' : ""}</div>`).join("");
+  const tools = (t.tools || []).map((c) => `<div class="tool"><code>${esc(c.tool)}</code> ${esc(JSON.stringify(c.args))}${c.stage ? ` <span class="quote">${esc(c.stage)} · ${c.seconds == null ? "耗时未完成" : esc(c.seconds) + "s"}${c.is_error === true ? " · 工具返回错误" : ""}</span>` : ""}</div>`).join("");
+  return `<div class="turn">
+    <div class="head"><b>${clock(t.started)}</b><span>${esc(t.reason)}</span><span class="badge">${esc(t.model)}</span>
+      <span class="badge">${t.seconds}s</span>${t.shadow ? '<span class="badge shadow">影子·没发出去</span>' : ""}
+      ${t.drafts ? '<span class="badge">想的时候来了新消息，重想过</span>' : ""}
+      ${DELIVERY[t.delivery] ? `<span class="badge err">${DELIVERY[t.delivery]}</span>` : ""}
+      ${t.error ? '<span class="badge err">模型出错</span>' : ""}</div>
+    <div class="sec"><div class="title">这轮看到的新消息（${(t.new || []).length} 条）</div>${news || '<div class="silent">没有新消息（被工具叫醒）</div>'}</div>
+    ${tools ? `<div class="sec"><div class="title">调用的工具（结果在完整记录里）</div>${tools}</div>` : ""}
+    <div class="sec"><div class="title">${t.deferred === true ? "本轮保留的回复（已延期）" : `翎${t.shadow ? "想说" : "说了"}`}</div>${said ? `<div class="say">${said}</div>` : `<div class="silent">${emptyOutput}</div>`}</div>
+    <details class="full" data-id="${t.id}"${opened.has(t.id) ? " open" : ""}><summary>完整记录（思考、原始输入、系统提示、工具结果、图片规格…）</summary><div class="body">${details[t.id] || "加载中…"}</div></details>
+  </div>`;
+}
+
+function renderDetail(t) {
+  const repeats = t.filtered_repeated_lines || [];
+  const filtered = Array.isArray(t.filtered_old_targets) ? t.filtered_old_targets : [];
+  const processing = [
+    filtered.length ? `内部过滤：移除了指向旧消息的输出，目标消息 ID：${filtered.join("、")}。` : "",
+    ...repeats.map((r) => `重复过滤（${r.reason}）：${r.text}`),
+    t.deferred === true ? "内部延期：生成期间收到新输入，本轮结果暂不发送，等待后续处理。" : "",
+  ].filter(Boolean).join("\n");
+  const forwards = (t.new || []).filter((m) => m.forward_text).map((m) => block(`${esc(m.name)} 的转发内容`, m.forward_text)).join("");
+  const tools = (t.tools || []).map((c) => block(`工具结果 · ${esc(c.tool)}${c.stage ? ` · ${esc(c.stage)}` : "（旧记录可能截断）"}（返回不代表操作成功）`, c.result)).join("");
+  const estimates = t.progress?.estimates?.length ? `<details><summary>任务估时与进度</summary>${t.progress.estimates.map((p) => {
+    const ack = t.delivery?.requests?.slice(t.delivery.progress_request_count || 0).find((r) => r.ok && r.ack_at)?.ack_at;
+    const actual = ack >= p.at ? "，实际剩余 " + (ack - p.at).toFixed(1) + " 秒" : "";
+    const action = p.notice === "sent" ? "已通知" : p.decision === "work_first" ? "先做再看" : p.decision === "no_notice" ? "无需通知" : p.decision === "already_handled" ? "更新估时" : "准备通知";
+    return "<div>" + esc(p.kind) + " · 已等 " + esc(p.elapsed) + " 秒，预计还要 " + esc(p.remaining.join("–")) + " 秒" + esc(actual) + " · " + esc(action) + "</div>";
+  }).join("")}</details>` : "";
+  return [
+    forwards, tools,
+    t.thinking ? block("思考过程", t.thinking) : "",
+    t.drafts && t.drafts.length ? block("被丢掉的草稿", t.drafts.join("\n—\n")) : "",
+    t.error ? block("出错信息", t.error, true) : "",
+    owns(t, "input") ? block("原始输入（实际渲染的聊天输入）", rawText(t.input)) : "",
+    t.system_prompt ? block(`本轮系统提示 · ${esc(t.pipeline_version || "")}`, t.system_prompt) : "",
+    t.memory_context && t.memory_context.length ? block("召回记忆及展示来源（旧轮次可能省略部分来源）", rawText(t.memory_context)) : "",
+    owns(t, "seen_from") ? block("读取边界与首次新消息", rawText({ seen_from: t.seen_from, seen_until: t.seen_until, initial_new_message_ids: t.initial_new_message_ids })) : "",
+    t.tool_messages && t.tool_messages.length ? block("模型上下文中的完整工具文字（非文字媒体仅记类型）", rawText(t.tool_messages)) : "",
+    estimates,
+    t.phase_seconds ? block("轮内阶段耗时（工具及tool_round增量包含在agent耗时内，不可相加；不含接收预处理）", rawText(t.phase_seconds)) : "",
+    t.image_inputs && t.image_inputs.length ? block("实际图片输入规格", rawText(t.image_inputs)) : "",
+    t.input_updates && t.input_updates.length ? block(`运行中加入的新消息 · ${t.input_updates.length} 批`, rawText(t.input_updates)) : "",
+    t.grounding_checks && t.grounding_checks.length ? block(`经历核对 · ${t.grounding_checks.length} 次`, rawText(t.grounding_checks)) : "",
+    owns(t, "raw") ? block("原始模型最终输出（内部过滤前）", rawText(t.raw)) : "",
+    t.delivery ? block("发送记录", rawText(t.delivery)) : "",
+    processing ? block("内部过滤与延期记录", processing) : "",
+  ].join("") || '<div class="silent">这一轮没有更多记录。</div>';
+}
+
+function render(keepPlace) {
+  const view = views[current];
+  const items = view.turns.filter((t) => !$("onlySpoke").checked || (t.segments || []).length);
+  const reading = window.scrollY > 80, height = document.body.scrollHeight;
+  $("list").innerHTML = items.map(renderTurn).join("") || '<div class="empty">这段时间没有符合条件的轮次。</div>';
+  $("more").hidden = !view.more;
+  if (keepPlace && reading) window.scrollBy(0, document.body.scrollHeight - height);   // 新轮次插在上面时，正在看的位置不跳
+}
+
+$("list").addEventListener("toggle", async (e) => {   // toggle 不冒泡，用捕获
+  const box = e.target;
+  if (!box.classList || !box.classList.contains("full")) return;
+  const id = Number(box.dataset.id);
+  if (!box.open) { opened.delete(id); return; }
+  opened.add(id);
+  if (!details[id]) {
+    try {
+      const { turn } = await api.apiGet("turn", { id });
+      details[id] = turn ? renderDetail(turn) : '<div class="silent">这一轮的记录找不到了。</div>';
+    } catch (err) {
+      box.querySelector(".body").textContent = "加载失败：" + (err.message || err);
+      return;
+    }
+  }
+  box.querySelector(".body").innerHTML = details[id];
+}, true);
+
+const fail = (e) => { $("list").innerHTML = `<div class="empty">加载失败：${esc(e.message || e)}</div>`; };
+$("chat").onchange = () => show($("chat").value).catch(fail);
+$("refresh").onclick = () => { delete views[current]; show(current).catch(fail); };
+$("more").onclick = () => loadMore().catch(fail);
+$("onlySpoke").onchange = () => render();
+setInterval(() => {
+  if (!$("auto").checked || document.hidden || !current) return;
+  if (++ticks % 6 === 0) loadChats().catch(() => {});   // 每分钟顺带更新聊天列表和轮数
+  update();
+}, POLL_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && $("auto").checked && current) update(); });
+
+api.ready().then(async () => {
+  try {
+    const chat = await loadChats();
+    if (chat) await show(chat);
+  } catch (e) {
+    fail(e);
+  }
+});
+</script>
+</body>
+</html>

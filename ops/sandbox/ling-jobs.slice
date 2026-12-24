@@ -1,0 +1,6 @@
+[Unit]
+Description=Ling task sandbox containers
+
+[Slice]
+CPUQuota=300%
+MemoryMax=4.5G

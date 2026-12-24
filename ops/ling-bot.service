@@ -1,0 +1,16 @@
+[Unit]
+Description=ling-bot (AstrBot host + ling_core)
+After=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/ling-bot/root
+Environment=ASTRBOT_ROOT=/opt/ling-bot/root
+Environment=ASTRBOT_DISABLE_METRICS=1
+Environment=PYTHONIOENCODING=utf-8
+ExecStart=/opt/ling-bot/.venv/bin/astrbot run
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

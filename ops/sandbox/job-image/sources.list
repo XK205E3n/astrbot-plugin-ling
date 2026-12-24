@@ -1,0 +1,3 @@
+deb https://mirrors.tuna.tsinghua.edu.cn/debian trixie main
+deb https://mirrors.tuna.tsinghua.edu.cn/debian trixie-updates main
+deb https://mirrors.tuna.tsinghua.edu.cn/debian-security trixie-security main

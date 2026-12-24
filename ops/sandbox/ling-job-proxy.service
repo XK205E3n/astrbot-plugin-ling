@@ -1,0 +1,31 @@
+[Unit]
+Description=Ling job sandbox egress proxy
+After=docker.service network-online.target
+
+[Service]
+User=ling-net
+Group=ling-net
+Environment=LING_OWN_ADDRESSES=YOUR_SERVER_PUBLIC_IP
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/ling-sandbox/job_proxy
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallFilter=@system-service
+ReadWritePaths=/var/lib/ling-sandbox/net
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

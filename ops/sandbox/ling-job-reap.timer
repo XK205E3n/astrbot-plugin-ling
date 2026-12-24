@@ -1,0 +1,11 @@
+[Unit]
+Description=Reap Ling task containers every 20 seconds
+
+[Timer]
+OnBootSec=20
+OnUnitActiveSec=20
+# 默认精度是 1 分钟，会把 20 秒的间隔并掉
+AccuracySec=1
+
+[Install]
+WantedBy=timers.target

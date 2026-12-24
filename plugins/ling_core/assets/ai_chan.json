@@ -1,0 +1,25 @@
+{
+ "schema_version": 1,
+ "credit": "示例角色扩展设定模板。请按需填入你拥有使用权的参考设定图路径与说明。",
+ "characters": [
+  {
+   "id": "example-character",
+   "name": "示例联动角色",
+   "brand": "Example",
+   "aliases": [
+    "示例角色"
+   ],
+   "look": "在这里描述扩展角色的发色、服饰和标志特征",
+   "lore": "在这里补充角色背景说明（可选）",
+   "sheets": [
+    {
+     "id": "example-character-views",
+     "part": "views",
+     "desc": "三视图参考（替换为本地参考图路径）",
+     "file": "art/custom/example/views.jpg",
+     "sha256": "0000000000000000000000000000000000000000000000000000000000000010"
+    }
+   ]
+  }
+ ]
+}

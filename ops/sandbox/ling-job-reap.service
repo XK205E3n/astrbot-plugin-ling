@@ -1,0 +1,9 @@
+[Unit]
+Description=Stop and remove overdue Ling task containers
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ling-sandbox/job reap
+# oneshot 默认不限时，卡住一次之后所有定时都不再触发
+TimeoutStartSec=300

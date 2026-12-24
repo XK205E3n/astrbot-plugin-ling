@@ -1,0 +1,71 @@
+{
+ "schema_version": 2,
+ "identity_version": "character-visual-template-v1",
+ "identity": "示例角色设定模板：在这里描述你自定义角色的外貌、发型、瞳色、常用配饰和穿衣风格，画图工具会将其作为视觉参考。",
+ "photos": [
+  {
+   "id": "char-sheet-identity-full",
+   "file": "art/sheets/example-identity-full.png",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+   "kind": "reference",
+   "reference_kind": "identity",
+   "scene": "",
+   "topics": [],
+   "content": "示例角色全身三视图设定参考（替换为你的实际图片与描述）",
+   "memory": "",
+   "when": "",
+   "where": "",
+   "outfit": "",
+   "reply": false,
+   "proactive": false
+  },
+  {
+   "id": "char-sheet-identity-head",
+   "file": "art/sheets/example-identity-head.png",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+   "kind": "reference",
+   "reference_kind": "identity",
+   "scene": "",
+   "topics": [],
+   "content": "示例角色正脸与侧脸头像特写参考（替换为你的实际图片与描述）",
+   "memory": "",
+   "when": "",
+   "where": "",
+   "outfit": "",
+   "reply": false,
+   "proactive": false
+  },
+  {
+   "id": "char-sheet-expression-daily",
+   "file": "art/sheets/example-expression-daily.png",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+   "kind": "reference",
+   "reference_kind": "expression",
+   "scene": "",
+   "topics": [],
+   "content": "示例角色日常表情合集参考（替换为你的实际图片与描述）",
+   "memory": "",
+   "when": "",
+   "where": "",
+   "outfit": "",
+   "reply": false,
+   "proactive": false
+  },
+  {
+   "id": "char-sheet-expression-extra",
+   "file": "art/sheets/example-expression-extra.png",
+   "sha256": "0000000000000000000000000000000000000000000000000000000000000004",
+   "kind": "reference",
+   "reference_kind": "expression",
+   "scene": "",
+   "topics": [],
+   "content": "示例角色补充表情与动态参考（替换为你的实际图片与描述）",
+   "memory": "",
+   "when": "",
+   "where": "",
+   "outfit": "",
+   "reply": false,
+   "proactive": false
+  }
+ ]
+}
